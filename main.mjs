@@ -93,6 +93,7 @@ export function panel(actors, c, offset = 0) {
         .join("");
       const priorCount = single ? priorMatches(system, state).length : 0;
       let staleCount = 0;
+      let unassigned = 0;
       const attacksHtml = attacks(system)
         .map((r, j) => {
           const saved = state.rules?.find((x) => x.key === r.key);
@@ -105,6 +106,18 @@ export function panel(actors, c, offset = 0) {
               (saved.minimum != null && saved.minimum !== r.min));
           if (stale) staleCount++;
           const rule = stale ? null : saved;
+          const pending =
+            !stale && !r.duplicate && !r.formula && r.parsed && !rule?.basis;
+          if (pending) unassigned++;
+          const mode = String(r.a.mode || "").trim();
+          const hint =
+            pending && r.kind === "melee"
+              ? /^(swung|swing)$/i.test(mode)
+                ? "If ST-based, choose Swing."
+                : /^(thrust|thrusting)$/i.test(mode)
+                  ? "If ST-based, choose Thrust."
+                  : ""
+              : "";
           const proof = rule?.training
             ? JSON.stringify({ ...rule.training, basis: rule.basis })
             : "";
@@ -115,7 +128,7 @@ export function panel(actors, c, offset = 0) {
               : !r.parsed
                 ? "Unsupported"
                 : "";
-          return `<div class="be-attack"><span>${esc(r.a.name)} ${esc(r.a.mode)}<small>${stale ? "Recheck after import - " : ""}${r.kind} · ${esc(r.a.damage)}</small><small class="be-proof">${proof ? (rule.training.convert ? "Training included, adds converted" : "Training included") : ""}</small><input type="hidden" name="training${i}-${j}" value="${esc(proof)}"></span>${
+          return `<div class="be-attack"><span>${esc(r.a.name)} ${esc(r.a.mode)}<small>${stale ? "Recheck after import - " : ""}${r.kind} · ${esc(r.a.damage)}</small>${hint ? "<small>" + hint + "</small>" : ""}<small class="be-proof">${proof ? (rule.training.convert ? "Training included, adds converted" : "Training included") : ""}</small><input type="hidden" name="training${i}-${j}" value="${esc(proof)}"></span>${
             status
               ? "<span>" + status + "</span>"
               : `<select aria-label="Damage basis" name="b${i}-${j}">${options(
@@ -137,10 +150,10 @@ export function panel(actors, c, offset = 0) {
     <small>Leave blank for normal ST. Include permanent Lifting ST here if the imported Basic Lift already uses it. Direct Basic Lift changes use the sheet’s weight unit.</small>
     <div>Basic Lift ${esc(a.system.liftingmoving?.basiclift ?? a.system.basiclift ?? "—")} · Move ${esc(a.system.currentmove ?? "—")} · Dodge ${esc(a.system.currentdodge ?? "—")}</div></details>
     ${links ? `<details><summary>Link skills to attacks</summary><small>Choose the skill used for each mode. A linked attack follows the skill once, including its attribute. Leave blank for GGA’s usual attack basis.</small><datalist id="be-skills-${i}">${skillOptions}</datalist>${links}</details>` : ""}
-    <details class="be-attack-review" ${single && (!state.rules || priorCount || staleCount) && attacksHtml ? "open" : ""}><summary>Review attacks${priorCount ? " (" + priorCount + " previous matches)" : ""}${staleCount ? " (" + staleCount + " to recheck)" : ""}</summary>
+    <details class="be-attack-review" ${single && (!state.rules || unassigned || priorCount || staleCount) && attacksHtml ? "open" : ""}><summary>Review attacks${unassigned ? " (" + unassigned + " unassigned)" : ""}${priorCount ? " (" + priorCount + " previous matches)" : ""}${staleCount ? " (" + staleCount + " to recheck)" : ""}</summary>
     ${single ? '<label>Suggest from GCS or GCA5 (optional)<input class="be-file" type="file" accept=".gcs,.json,.gca5"></label><button type="button" class="be-prior" hidden>Suggest from previous review</button><small class="be-status" role="status">Read locally. No character import.</small>' : ""}
     <label class="be-line">Base damage ST <input type="number" min="1" max="100" name="base${i}" placeholder="${esc(system.attributes.ST.import)}" value="${esc(state.base || "")}"></label>
-    <small>Leave blank for imported ST. Use Fixed for guns, rated bows and fixed powers. Review excludes imported dice from ST changes. Direct damage can still target them.</small>
+    <small>Leave blank for imported ST. Use Fixed for guns, rated bows and fixed powers. Attacks left on Review keep their original dice when ST changes. Select Thrust, Swing or Fixed and save changes. Direct damage can still target them.</small>
     <details class="be-table"><summary>Damage progression - ${state.progression ? "Custom" : "Standard"}</summary>
     <small>Optional for this actor. Paste ST, thrust and swing, one row per score. Include the original damage ST, buffed scores and weapon caps. Clear to restore standard damage.</small>
     <textarea name="progression${i}" aria-label="Damage table" rows="5" spellcheck="false" placeholder="ST   Thr   Sw&#10;10   1d-2  1d&#10;11   1d-1  1d+1">${esc(state.progression)}</textarea><small class="be-table-hint" role="status"></small></details>
@@ -468,7 +481,9 @@ export async function open(targetKeys) {
           esc(a.name) +
             " · " +
             esc(warnings.slice(0, 4).join(", ")) +
-            " · Check effect details.",
+            (report(a)?.unassigned?.length
+              ? " - Open Review attacks in the wand to assign ST damage."
+              : " - Check effect details."),
         );
       else
         ui.notifications.info(

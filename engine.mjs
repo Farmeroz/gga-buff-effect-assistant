@@ -298,6 +298,7 @@ function basePlan(system, state, clock, actor, lookup) {
       if (rule?.basis === "fixed" && !formula) continue;
       const b = formula ? (/^t/i.test(formula[1]) ? "thr" : "sw") : rule?.basis;
       if (!["thr", "sw"].includes(b) || (!formula && !parsed)) {
+        if (parsed && !formula && !b) (result.unassigned ??= []).push(label);
         warnings.push(label);
         continue;
       }

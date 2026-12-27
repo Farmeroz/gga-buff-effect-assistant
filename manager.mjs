@@ -18,17 +18,40 @@ const esc = (x) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+// Only read applied documents. Region, item and system effects keep their own lifecycle.
+function externalEffects(actor, gm) {
+  const seen = new Set();
+  const result = [];
+  for (const e of actor.appliedEffects ?? []) {
+    if (
+      !e ||
+      e.disabled ||
+      e.isSuppressed ||
+      e.active === false ||
+      e.flags?.[ID]?.visual ||
+      (!gm && (e.visible === false || e.hidden || e.showIcon === 0))
+    )
+      continue;
+    const key = e.uuid || e;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const origin = String(e.origin || "");
+    const source = /(^|\.)Region(\.|$)/.test(origin)
+      ? "Region"
+      : e.parent?.documentName === "Item" || /(^|\.)Item(\.|$)/.test(origin)
+        ? "Item"
+        : "Foundry";
+    result.push({ name: e.name || "Unnamed effect", source });
+  }
+  return result;
+}
 export function roster(g, only) {
   const rows = new Map();
   function add(a, label) {
-    if (
-      !a ||
-      (only && a.uuid !== only) ||
-      (!g.user.isGM && !a.isOwner) ||
-      !viewOf(a).effects?.length
-    )
-      return;
-    rows.set(a.uuid, { actor: a, label });
+    if (!a || (only && a.uuid !== only) || (!g.user.isGM && !a.isOwner)) return;
+    const external = externalEffects(a, g.user.isGM);
+    if (external.length || viewOf(a).effects?.length)
+      rows.set(a.uuid, { actor: a, label, external });
   }
   for (const a of g.actors) add(a, a.name);
   for (const scene of g.scenes || []) {
@@ -71,6 +94,8 @@ export function listing(rows, c, gm, query = "") {
         gm && items[i - 1]?.actor !== actor
           ? report(actor)?.progressionError
           : null;
+      const skipped =
+        gm && items[i - 1]?.actor !== actor ? report(actor)?.unassigned : null;
       const checks =
         items[i - 1]?.actor === actor
           ? ""
@@ -89,10 +114,30 @@ export function listing(rows, c, gm, query = "") {
           : gm
             ? `<div class="be-actions">${e.until === "uses" && status === "Active" ? btn("spend", "Use 1") : ""}${standard(e) ? btn("extend", e.until === "round" ? "+1 round" : "+1 min") : ""}${e.paused ? btn("resume", "Resume") : btn("pause", "Suspend")}${btn("remove", "End")}</div>`
             : "";
-      return `<section>${issue ? "<small>" + esc(issue) + " Check Review attacks.</small>" : ""}<div class="be-line">${badge(e)}<strong>${esc(label)} · ${esc(e.name)}</strong></div><div>${esc(summary(e))} · ${esc(status)}</div><small>${esc(timing(e, c))}${e.source ? " · " + esc(e.source) : ""}</small>${pools ? "<div>" + esc(pools) + "</div>" : ""}${checks ? '<div class="be-actions">' + checks + "</div>" : ""}${actions}</section>`;
+      return `<section>${skipped?.length ? "<small>ST damage unchanged for " + esc(skipped.join(", ")) + ". Open the wand, choose Review attacks and save a basis for each.</small>" : ""}${issue ? "<small>" + esc(issue) + " Check Review attacks.</small>" : ""}<div class="be-line">${badge(e)}<strong>${esc(label)} · ${esc(e.name)}</strong></div><div>${esc(summary(e))} · ${esc(status)}</div><small>${esc(timing(e, c))}${e.source ? " · " + esc(e.source) : ""}</small>${pools ? "<div>" + esc(pools) + "</div>" : ""}${checks ? '<div class="be-actions">' + checks + "</div>" : ""}${actions}</section>`;
     })
     .join("");
-  return { items, html: html || "<p>No matching effects.</p>" };
+  const term = query.trim().toLowerCase();
+  const other = rows
+    .flatMap(({ label, external }) =>
+      (external || [])
+        .filter(({ name, source }) =>
+          [label, name, source].join(" ").toLowerCase().includes(term),
+        )
+        .map(
+          ({ name, source }) =>
+            `<section><strong>${esc(label)} &ndash; ${esc(name)}</strong> <small>${esc(source)}</small></section>`,
+        ),
+    )
+    .join("");
+  // Keep the action indices confined to effects managed by this module.
+  const combined = other
+    ? (html ? "<h3>Buff Assistant</h3>" + html : "") +
+      '<div class="be-external"><h3>Other active effects (read-only)</h3><small>Managed by Foundry, GGA or another module.</small>' +
+      other +
+      "</div>"
+    : html;
+  return { items, html: combined || "<p>No matching effects.</p>" };
 }
 export async function operate(row, action, validate) {
   return withActor(row.actor, () => applyOperation(row, action, validate));
