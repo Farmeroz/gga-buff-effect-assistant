@@ -1,6 +1,14 @@
-# GGA – Buff & Effect Assistant (Beta) 0.1.3
+# GGA – Buff & Effect Assistant (Beta) 0.1.4
 
-## Buff & Effect Assistant 0.1.3 (Beta)
+## Buff & Effect Assistant 0.1.4 (Beta)
+
+In **Review attacks**, enter the Weapon Master bonus already included in the attack’s normal damage under **Per die**, then click **Save changes**. With 2 entered, gaining a base damage die adds 2 and losing one subtracts 2. If the number of dice stays the same, the bonus stays the same. Leave 0 to keep the original bonus unchanged.
+
+The assistant no longer derives a Weapon Master bonus from GCA5 skill levels or suggests one from GCS traits named Weapon Master. Existing saved values are preserved. Check them when you update.
+
+Use **Check for Updates** in Foundry. [Installation manifest](https://github.com/Farmeroz/gga-buff-effect-assistant/releases/latest/download/module.json)
+
+### Earlier changes in 0.1.3
 
 - **Review attacks** now counts unassigned attacks and suggests a damage basis for melee modes labelled Swung, Swing, Thrust or Thrusting. The GM can see which attacks missed an ST adjustment in the effects manager.
 - **Other active effects (read-only)** lists effects applied to the actor by Foundry, GGA or other modules. Search by actor, effect name or source. A region such as Bad Footing appears when it applies an Active Effect. The assistant leaves those effects and their modifiers under the original source’s control.
@@ -85,7 +93,7 @@ Open **Review attacks**, set the base damage ST and any house-rule table, then c
 For an attack you have already reviewed, the picker respects your existing choice. To request a new suggestion, set the basis back to **Review** and the per-die value to **0** before selecting the file. Changing a suggested basis or per-die value by hand clears the automatic training calculation. If the imported damage changes later, review that row again.
 
 - GCS supports the weapon's own modifier per die and a separate, unambiguous required-skill weapon bonus when the skill level and damage agree. Conditional, specialised or overlapping bonuses may require manual review.
-- GCA5 supports selected Brawling formulas and the attached Weapon Master damage modifier with simple thrust or swing, including the recognised Fine quality modifier. It checks DX, the attack's recorded skill score and the calculated damage. The Weapon Master advantage by itself cannot identify the affected attacks.
+- GCA5 can suggest a simple thrust or swing basis. Enter any Weapon Master adjustment manually. Selected Brawling suggestions are unchanged. If converted adds obscure the original dice count, unverified attacks remain unchanged.
 - **Training included, adds converted** means the original damage matches the conversion of +7 to two dice and +4 to one die. The assistant rebuilds damage from the new base dice, flat adds and training, then repeats that conversion. If the original does not demonstrate conversion, the result stays in dice plus adds.
 
 **Live check** — On a copy of a character with ST 17, swing 3d-1, a swing attack with two flat adds and an existing +2 per die, check the imported 5d against the original file. Apply +4 ST. Expect 6d+2, then 5d on expiry. Check a rated bow or fixed power alongside it. Verify the result against a copy recalculated in the character editor. Arbitrary expressions, extra damage packets and unsupported quality combinations still need review.

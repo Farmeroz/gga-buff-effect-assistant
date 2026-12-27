@@ -12,51 +12,6 @@ const field = (n, k) =>
     ?.textContent.trim() || "";
 function training(mode, trait, dx, row, formula, base) {
   const score = Number(field(mode, "charskillscore"));
-  const mods = Array.from(
-    trait.querySelectorAll(":scope > modifiers > modifier"),
-  );
-  const wm = mods.filter(
-    (m) =>
-      field(m, "shortname") === "Weapon Master Damage Bonus" ||
-      field(m, "name") === "_Advantage: Weapon Master Damage Bonus",
-  );
-  if (wm.length) {
-    row.requiresTraining = true;
-    if (
-      !dx ||
-      !Number.isInteger(score) ||
-      wm.length !== 1 ||
-      !row.basis ||
-      row.basis === "fixed" ||
-      score <= dx ||
-      field(wm[0], "level") !== "1"
-    )
-      return;
-    const gives = clean(field(wm[0], "gives"));
-    if (
-      !gives.includes("charskillscore") ||
-      !gives.includes(
-        "owner::base" + (row.basis === "sw" ? "sw" : "th") + "dice",
-      ) ||
-      !gives.includes("owner::damage")
-    )
-      return;
-    const other = mods.filter((m) => m !== wm[0]);
-    if (
-      other.length > 1 ||
-      other.some((m) => field(m, "name") !== "Low-Tech Weapon Quality: Fine")
-    )
-      return;
-    const fine =
-      other.length && ["cut", "imp"].includes(clean(field(mode, "chardamtype")))
-        ? 1
-        : 0;
-    row.training = {
-      per: score === dx + 1 ? 1 : 2,
-      flat: Number(formula.slice(row.basis.length) || 0) + fine,
-    };
-    return;
-  }
   if (!dx || !Number.isInteger(score)) return;
   const name = row.mode;
   if (
