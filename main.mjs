@@ -140,7 +140,7 @@ export function panel(actors, c, offset = 0) {
                   ],
                   rule?.basis,
                 )}</select>`
-          }<input aria-label="Bonus per die" title="Existing bonus per die" type="number" min="-99" max="99" name="p${i}-${j}" value="${esc(rule?.perDie || 0)}"></div>`;
+          }<input aria-label="Bonus per die" title="Already included at normal ST. Applies only to dice gained or lost." type="number" min="-99" max="99" name="p${i}-${j}" value="${esc(rule?.perDie || 0)}"></div>`;
         })
         .join("");
       return `<section><strong>${esc(a.name)}</strong> · ST ${esc(a.system.attributes.ST.value)} · thr ${esc(a.system.thrust)} · sw ${esc(a.system.swing)}
@@ -157,6 +157,7 @@ export function panel(actors, c, offset = 0) {
     <details class="be-table"><summary>Damage progression - ${state.progression ? "Custom" : "Standard"}</summary>
     <small>Optional for this actor. Paste ST, thrust and swing, one row per score. Include the original damage ST, buffed scores and weapon caps. Clear to restore standard damage.</small>
     <textarea name="progression${i}" aria-label="Damage table" rows="5" spellcheck="false" placeholder="ST   Thr   Sw&#10;10   1d-2  1d&#10;11   1d-1  1d+1">${esc(state.progression)}</textarea><small class="be-table-hint" role="status"></small></details>
+    <small><b>Per die</b> (optional) &ndash; Enter the bonus already included per die at normal ST, such as Weapon Master. Only dice gained or lost change that bonus. Leave 0 for no adjustment.</small>
     <div class="be-attack"><b>Attack</b><b>Basis</b><b title="Existing bonus already included in damage">Per die</b></div>${attacksHtml}</details></section>`;
     })
     .join("");

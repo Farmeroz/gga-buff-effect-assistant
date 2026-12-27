@@ -47,6 +47,8 @@ export function gcsTraining(source) {
     if (!Array.isArray(items)) return;
     for (const item of items) {
       if (item.disabled) continue;
+      // Weapon Master is reviewed per attack. Never infer its rate from skill.
+      if (/^weapon master\b/i.test(norm(item.name))) continue;
       if (isSkill && item.calc?.level) {
         const key = norm(item.name);
         skills.set(key, skills.has(key) ? null : item.calc);
